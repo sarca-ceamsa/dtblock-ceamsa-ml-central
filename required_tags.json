@@ -1,0 +1,27 @@
+{
+  "SIM_TARGET": {
+    "mode": "history",
+    "window": 1,
+    "description": "Tag objetivo que el simulador va a intentar predecir"
+  },
+  "SIM_INPUT_1": {
+    "mode": "history",
+    "window": 1,
+    "description": "Variable de entrada 1 para el simulador"
+  },
+  "SIM_INPUT_2": {
+    "mode": "history",
+    "window": 1,
+    "description": "Variable de entrada 2 para el simulador"
+  },
+  "SIM_INPUT_3": {
+    "mode": "history",
+    "window": 1,
+    "description": "Variable de entrada 3 para el simulador"
+  },
+  "SIM_INPUT_4": {
+    "mode": "history",
+    "window": 1,
+    "description": "Variable de entrada 4 para el simulador"
+  }
+}

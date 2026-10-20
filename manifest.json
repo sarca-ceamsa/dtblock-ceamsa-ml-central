@@ -1,0 +1,71 @@
+{
+  "blockId":     "platgdia-ceamsa/mcp-simulator:1.0.0",
+  "name":        "ML What-If Simulator",
+  "description": "Simulador interactivo basado en Random Forest para predecir variables a partir de valores de entrada manuales.",
+  "category":    "ML",
+  "tags":        ["ml", "simulator", "what-if", "prediction"],
+  "image":       "sarcaceamsa/platgdia-ceamsa-mcp_simulator:latest",
+  "language":    "python",
+  "inputs": [
+    {
+      "name":        "tags_mapeados",
+      "type":        "http",
+      "description": "Variables del modelo mapeadas desde el ML Configurator para entrenar el simulador"
+    }
+  ],
+  "outputs": [
+    {
+      "name":        "SIMULATOR_PREDICTION",
+      "type":        "http",
+      "description": "Resultado de la predicción simulada (mostrada vía web, no devuelta por API continua)"
+    }
+  ],
+  "ports": [
+    {
+      "container":   9600,
+      "description": "Servidor HTTP interno DTBlock (required_tags, output_tags, manifest)"
+    },
+    {
+      "container":   5000,
+      "description": "Interfaz Web del Simulador (Flask/FastAPI)"
+    }
+  ],
+  "env": [
+    {
+      "name":        "API_URL",
+      "required":    true,
+      "default":     "http://api:8000",
+      "description": "URL de la API principal de PLATGDIA"
+    },
+    {
+      "name":        "ML_MAPPING_URL",
+      "required":    true,
+      "default":     "http://ml_configurator:9500/ml_mapping.json",
+      "description": "URL del mapeo de variables desde el ML Configurator"
+    },
+    {
+      "name":        "DB_HOST",
+      "required":    true,
+      "default":     "mariadb",
+      "description": "Host de la base de datos MariaDB"
+    },
+    {
+      "name":        "DB_USER",
+      "required":    true,
+      "default":     "ceamsa_user",
+      "description": "Usuario de la base de datos"
+    },
+    {
+      "name":        "DB_PASSWORD",
+      "required":    true,
+      "default":     "admin",
+      "description": "Contraseña de la base de datos"
+    },
+    {
+      "name":        "DB_NAME",
+      "required":    true,
+      "default":     "platgdia_ceamsa",
+      "description": "Nombre de la base de datos"
+    }
+  ]
+}

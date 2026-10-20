@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Central - CEAMSA</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header-banner {
+            background: #ffffff;
+            color: #b81d54;
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-bottom: 2px solid #fcebf2;
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+            border-radius: 12px 12px 0 0 !important;
+        }
+        .btn-primary {
+            background-color: #b81d54;
+            border-color: #b81d54;
+        }
+        .btn-primary:hover {
+            background-color: #8b1540;
+            border-color: #8b1540;
+        }
+        .text-primary {
+            color: #b81d54 !important;
+        }
+        .progress-bar-custom {
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #b81d54;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .logs {
+            background: #1e293b;
+            color: #4ade80;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 13px;
+            height: 180px;
+            overflow-y: auto;
+            border-radius: 8px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+        }
+        .prediction-result {
+            font-size: 28px;
+            font-weight: bold;
+            color: #b81d54;
+            text-align: center;
+            padding: 15px;
+            background: #fcebf2;
+            border: 1px solid #f9d8e4;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+        .model-card {
+            transition: transform 0.2s;
+        }
+        .model-card:hover {
+            transform: translateY(-5px);
+        }
+        .metrics-badge {
+            background: #e2e8f0;
+            color: #475569;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-banner">
+        <div class="container d-flex align-items-center">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="CEAMSA" style="height: 45px; margin-right: 20px;">
+            <div>
+                <h2 class="mb-0 fw-bold" style="color: white;">ML Central - CEAMSA</h2>
+                <p class="text-white-50 mb-0" style="font-size: 14px;">Gestión Centralizada de Modelos IA</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Panel Superior: Lanzar Nuevo Modelo -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-10">
+                <div class="card">
+                    <div class="card-header text-primary d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-hdd-network"></i> Entrenar Nuevo Modelo</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Nombre del Modelo</label>
+                                <input type="text" id="newModelName" class="form-control mb-3" placeholder="Ej: Pectina_L3" required>
+                                
+                                <label class="form-label fw-bold">Algoritmo ML</label>
+                                <select id="trainAlgorithm" class="form-select mb-3">
+                                    <option value="automl">Automático (AutoML Inteligente)</option>
+                                    <option value="neural_network">Red Neuronal (Keras Dense)</option>
+                                    <option value="lstm">Red Neuronal Recurrente (Keras LSTM)</option>
+                                    <option value="random_forest">Random Forest (Scikit-Learn)</option>
+                                    <option value="xgboost" selected>Gradient Boosting (XGBoost)</option>
+                                </select>
+                                
+                                <label class="form-label fw-bold">Tag Objetivo (Salida)</label>
+                                <select id="trainOutput" class="form-select mb-3">
+                                    <option value="">-- Seleccionar --</option>
+                                    {% for tag in available_tags %}
+                                        <option value="{{ tag }}" {% if tag == mapped_target %}selected{% endif %}>{{ tag }}</option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <label class="form-label fw-bold">Días de Histórico</label>
+                                <input type="number" id="trainDays" class="form-control mb-3" value="30" min="1" max="180">
+                                
+                                <label class="form-label fw-bold">Iteraciones / Épocas</label>
+                                <input type="number" id="trainEpochs" class="form-control mb-3" value="100" min="10">
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-bold">Tags de Entrada (Múltiple Selección)</label>
+                                <select multiple id="trainInputs" class="form-select mb-3" style="height: 125px;">
+                                    {% for tag in available_tags %}
+                                        <option value="{{ tag }}" {% if tag in mapped_inputs.split(',') %}selected{% endif %}>{{ tag }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary w-100 fw-bold" onclick="startTraining()">
+                            <i class="bi bi-play-circle"></i> Iniciar Entrenamiento
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Inferior: Cuadrícula de Modelos Entrenados -->
+        <h4 class="mb-3 fw-bold text-secondary"><i class="bi bi-collection"></i> Zonas de Modelos Activos</h4>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="modelCardsContainer">
+            <!-- Las tarjetas se insertarán aquí dinámicamente -->
+        </div>
+    </div>
+
+    <script>
+        let pollInterval = setInterval(pollModels, 3000);
+        
+        document.getElementById('trainAlgorithm').addEventListener('change', function(e) {
+            const epochInput = document.getElementById('trainEpochs');
+            if (e.target.value === 'random_forest') {
+                epochInput.value = 100;
+            } else {
+                epochInput.value = 2000;
+            }
+        });
+
+        async function startTraining() {
+            const modelName = document.getElementById('newModelName').value;
+            const output = document.getElementById('trainOutput').value;
+            const algorithm = document.getElementById('trainAlgorithm').value;
+            const days = document.getElementById('trainDays').value;
+            const epochs = document.getElementById('trainEpochs').value;
+            
+            const inputsSelect = document.getElementById('trainInputs');
+            const inputs = Array.from(inputsSelect.selectedOptions).map(opt => opt.value);
+            
+            if (!modelName || !output || inputs.length === 0) {
+                alert("Por favor, completa todos los campos (Nombre, Salida e Inputs).");
+                return;
+            }
+            
+            const btn = document.querySelector('button[onclick="startTraining()"]');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Iniciando...';
+            
+            try {
+                const res = await fetch('/api/train', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model_name: modelName,
+                        inputs: inputs,
+                        output: output,
+                        algorithm: algorithm,
+                        db_config: { days: parseInt(days), epochs: parseInt(epochs) }
+                    })
+                });
+                
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById("newModelName").value = "";
+                    pollModels(); // Forzar actualización inmediata
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert("Error de conexión al iniciar el entrenamiento.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-play-circle"></i> Iniciar Entrenamiento';
+            }
+        }
+
+        async function deleteModel(modelName) {
+            if(!confirm(`¿Estás seguro de que deseas eliminar el modelo '${modelName}'?`)) return;
+            try {
+                const res = await fetch(`/api/models/${modelName}`, { method: 'DELETE' });
+                if(res.ok) {
+                    pollModels();
+                } else {
+                    const data = await res.json();
+                    alert("Error al eliminar el modelo: " + (data.error || "Error desconocido"));
+                }
+            } catch (err) {
+                alert("Error de red al eliminar el modelo.");
+            }
+        }
+
+        async function pollModels() {
+            try {
+                const res = await fetch('/api/models');
+                const models = await res.json();
+                
+                const container = document.getElementById('modelCardsContainer');
+                
+                // Remove cards that are no longer in the models list
+                const modelNames = models.map(m => m.name);
+                Array.from(container.children).forEach(col => {
+                    if (col.id === 'no-models-msg') {
+                        if (models.length > 0) col.remove();
+                        return;
+                    }
+                    const name = col.getAttribute('data-model-name');
+                    if (!modelNames.includes(name)) {
+                        col.remove();
+                    }
+                });
+
+                if (models.length === 0) {
+                    if (!document.getElementById('no-models-msg')) {
+                        container.innerHTML = `<div class="col-12" id="no-models-msg"><div class="text-center text-muted p-5 bg-white rounded shadow-sm">No hay modelos activos. Entrena uno nuevo arriba.</div></div>`;
+                    }
+                    return;
+                }
+
+                models.forEach(model => {
+                    let col = container.querySelector(`[data-model-name="${model.name}"]`);
+                    
+                    // If the card exists and is already marked as "trained", do nothing to avoid clearing inputs
+                    if (col && col.getAttribute('data-model-status') === 'trained' && model.status === 'trained') {
+                        // But DO update the history
+                        const historyContainer = col.querySelector('.history-container');
+                        if (historyContainer && model.history && model.history.length > 0) {
+                            const firstTimestamp = model.history[0].timestamp;
+                            if (historyContainer.getAttribute('data-last-timestamp') !== firstTimestamp) {
+                                let historyRows = model.history.map((h, i) => {
+                                    let inputsList = Object.entries(h.inputs).map(([k,v]) => `<div class="d-flex justify-content-between border-bottom py-1"><span class="text-muted small text-truncate pe-2" style="max-width: 70%;" title="${k}">${k}</span><span class="fw-bold small">${v}</span></div>`).join('');
+                                    let collapseId = `collapse_${model.name}_${i}`;
+                                    return `
+                                        <li class="list-group-item p-0">
+                                            <div class="d-flex justify-content-between align-items-center p-2" style="cursor:pointer;" onclick="document.getElementById('${collapseId}').classList.toggle('d-none')">
+                                                <div>
+                                                    <i class="bi bi-chevron-down text-muted" style="font-size: 10px; margin-right: 5px;"></i>
+                                                    <small class="text-muted" style="font-size: 11px;">${h.timestamp}</small>
+                                                </div>
+                                                <span class="badge bg-primary rounded-pill">${Array.isArray(h.prediction) ? h.prediction[0].toFixed(2) : h.prediction.toFixed(2)}</span>
+                                            </div>
+                                            <div id="${collapseId}" class="d-none bg-light p-2 border-top">
+                                                ${inputsList}
+                                            </div>
+                                        </li>
+                                    `;
+                                }).join('');
+                                historyContainer.innerHTML = historyRows;
+                                historyContainer.parentElement.style.display = 'block';
+                                historyContainer.setAttribute('data-last-timestamp', firstTimestamp);
+                            }
+                        }
+                        return;
+                    }
+                    
+                    let isNew = false;
+                    if (!col) {
+                        col = document.createElement('div');
+                        col.className = 'col';
+                        col.setAttribute('data-model-name', model.name);
+                        isNew = true;
+                    }
+                    col.setAttribute('data-model-status', model.status);
+
+                    let contentHTML = '';
+
+                    if (model.status === 'training') {
+                        contentHTML = `
+                            <div class="progress-bar-custom"><div class="progress-fill" style="width: ${model.progress}%"></div></div>
+                            <div class="logs">${model.logs.join('\\n')}</div>
+                        `;
+                    } else if (model.status === 'error') {
+                        contentHTML = `
+                            <div class="alert alert-danger mt-3 mb-0">${model.error || 'Error desconocido'}</div>
+                            <div class="logs">${model.logs.join('\\n')}</div>
+                        `;
+                    } else if (model.status === 'trained') {
+                        let inputsHTML = '<ul class="list-unstyled mb-0">';
+                        let safeModelName = model.name.replace(/\s+/g, '_');
+                        model.config.inputs.forEach(inp => {
+                            inputsHTML += `<li><i class="bi bi-arrow-right-short text-primary"></i> <small class="text-secondary">${inp}</small></li>`;
+                        });
+                        inputsHTML += '</ul>';
+                        
+                        let metricsHTML = '';
+                        if (model.config.metrics) {
+                            metricsHTML = `
+                                <div class="mb-3">
+                                    <span class="metrics-badge" title="Mean Absolute Error">MAE: ${model.config.metrics.mae.toFixed(4)}</span>
+                            `;
+                            // Removed Exactitud badge per user request
+                            if (model.config.metrics.loss !== undefined) {
+                                metricsHTML += `
+                                    <span class="metrics-badge bg-info text-white" title="Loss (MSE)">Loss: ${model.config.metrics.loss.toFixed(4)}</span>
+                                `;
+                            }
+                            
+                            metricsHTML += `</div>`;
+                        }
+
+                        contentHTML = `
+                            <div class="text-success small fw-bold mb-2"><i class="bi bi-check-circle"></i> Activo (Salida: ${model.config.output})</div>
+                            ${metricsHTML}
+                            <div class="bg-light p-2 rounded border" style="max-height: 150px; overflow-y: auto;">
+                                <div class="fw-bold small mb-1">Entradas del modelo:</div>
+                                ${inputsHTML}
+                            </div>
+                        `;
+                        
+                        let historyRows = '';
+                        if (model.history && model.history.length > 0) {
+                            historyRows = model.history.map((h, i) => {
+                                let inputsList = Object.entries(h.inputs).map(([k,v]) => `<div class="d-flex justify-content-between border-bottom py-1"><span class="text-muted small text-truncate pe-2" style="max-width: 70%;" title="${k}">${k}</span><span class="fw-bold small">${v}</span></div>`).join('');
+                                let collapseId = `collapse_init_${safeModelName}_${i}`;
+                                return `
+                                    <li class="list-group-item p-0">
+                                        <div class="d-flex justify-content-between align-items-center p-2" style="cursor:pointer;" onclick="document.getElementById('${collapseId}').classList.toggle('d-none')">
+                                            <div>
+                                                <i class="bi bi-chevron-down text-muted" style="font-size: 10px; margin-right: 5px;"></i>
+                                                <small class="text-muted" style="font-size: 11px;">${h.timestamp}</small>
+                                            </div>
+                                            <span class="badge bg-primary rounded-pill">${Array.isArray(h.prediction) ? h.prediction[0].toFixed(2) : h.prediction.toFixed(2)}</span>
+                                        </div>
+                                        <div id="${collapseId}" class="d-none bg-light p-2 border-top">
+                                            ${inputsList}
+                                        </div>
+                                    </li>
+                                `;
+                            }).join('');
+                        }
+                        
+                        let displayHistory = (model.history && model.history.length > 0) ? 'block' : 'none';
+                        let initialTimestamp = (model.history && model.history.length > 0) ? model.history[0].timestamp : '';
+                        
+                        contentHTML += `
+                            <div class="mt-3" style="display: ${displayHistory};">
+                                <h6 class="text-muted fw-bold mb-2" style="font-size:12px;"><i class="bi bi-clock-history"></i> Historial (clic para ver inputs)</h6>
+                                <ul class="list-group list-group-flush border rounded history-container" data-last-timestamp="${initialTimestamp}" style="max-height: 180px; overflow-y: auto;">
+                                    ${historyRows}
+                                </ul>
+                            </div>
+                        `;
+                    }
+
+                    col.innerHTML = `
+                        <div class="card h-100 model-card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <span class="text-truncate fw-bold text-primary"><i class="bi bi-cpu"></i> ${model.name}</span>
+                                <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteModel('${model.name}')"><i class="bi bi-trash"></i></button>
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                ${contentHTML}
+                            </div>
+                        </div>
+                    `;
+                    
+                    if (isNew) {
+                        container.appendChild(col);
+                    }
+                    
+                    // Auto scroll logs to bottom for training models
+                    if (model.status === 'training' || model.status === 'error') {
+                        const logsEl = col.querySelector('.logs');
+                        if(logsEl) logsEl.scrollTop = logsEl.scrollHeight;
+                    }
+                });
+
+            } catch (err) {
+                console.error("Error polling models:", err);
+            }
+        }
+
+
+
+        // Initial poll
+        pollModels();
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "SIMULATOR_PREDICTION": {
+    "type": "float",
+    "description": "El resultado final de la simulación. En modo What-If, generalmente no se escribe continuamente en BD, pero se expone por compatibilidad."
+  }
+}
