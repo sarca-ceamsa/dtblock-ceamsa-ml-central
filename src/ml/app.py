@@ -25,6 +25,18 @@ import requests
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("ml-simulator")
 
+gpus = tf.config.list_physical_devices("GPU")
+CUDA_AVAILABLE = len(gpus) > 0
+if CUDA_AVAILABLE:
+    for _gpu in gpus:
+        try:
+            tf.config.experimental.set_memory_growth(_gpu, True)
+        except Exception as _e:
+            logger.warning(f"No se pudo activar memory_growth en GPU {_gpu}: {_e}")
+    logger.info(f"🚀 Aceleración CUDA activada ({len(gpus)} GPU(s) detectada(s))")
+else:
+    logger.info("ℹ️ Sin GPU CUDA detectada, ejecutando en CPU.")
+
 app = Flask(__name__)
 
 MODELS_DIR = os.path.join(os.path.dirname(__file__), "models")
@@ -42,6 +54,8 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
         state["logs"] = ["Iniciando entrenamiento del Simulador (Random Forest)..."]
     elif algorithm == "xgboost":
         state["logs"] = ["Iniciando entrenamiento del Simulador (XGBoost)..."]
+    elif algorithm == "transformer":
+        state["logs"] = ["Iniciando entrenamiento del Simulador (Transformer)..."]
     else:
         state["logs"] = ["Iniciando entrenamiento del Simulador (Red Neuronal)..."]
     state["error"] = None
@@ -161,24 +175,40 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
             y_pred_scaled = model.predict(X_scaled)
         elif actual_algorithm == "xgboost":
             import xgboost as xgb
-            from sklearn.multioutput import MultiOutputRegressor, MultiOutputClassifier
-            state["logs"].append("Entrenando Gradient Boosting (XGBoost)...")
-            if is_classification:
-                base_model = xgb.XGBClassifier(n_estimators=epochs_req, max_depth=10, learning_rate=0.1, random_state=42)
-                model = base_model
-            else:
-                base_model = xgb.XGBRegressor(n_estimators=epochs_req, max_depth=10, learning_rate=0.1, random_state=42)
-                model = MultiOutputRegressor(base_model)
-            model.fit(X_scaled, y_scaled)
+            from sklearn.multioutput import MultiOutputRegressor
+            xgb_device = "cuda" if CUDA_AVAILABLE else "cpu"
+            state["logs"].append(f"Entrenando Gradient Boosting (XGBoost, device={xgb_device})...")
+            try:
+                if is_classification:
+                    model = xgb.XGBClassifier(n_estimators=epochs_req, max_depth=10, learning_rate=0.1, tree_method="hist", device=xgb_device, random_state=42)
+                else:
+                    base_model = xgb.XGBRegressor(n_estimators=epochs_req, max_depth=10, learning_rate=0.1, tree_method="hist", device=xgb_device, random_state=42)
+                    model = MultiOutputRegressor(base_model)
+                model.fit(X_scaled, y_scaled)
+            except Exception as e:
+                if xgb_device == "cuda":
+                    state["logs"].append(f"⚠️ CUDA falló en XGBoost ({e}), reintentando en CPU...")
+                    if is_classification:
+                        model = xgb.XGBClassifier(n_estimators=epochs_req, max_depth=10, learning_rate=0.1, tree_method="hist", device="cpu", random_state=42)
+                    else:
+                        base_model = xgb.XGBRegressor(n_estimators=epochs_req, max_depth=10, learning_rate=0.1, tree_method="hist", device="cpu", random_state=42)
+                        model = MultiOutputRegressor(base_model)
+                    model.fit(X_scaled, y_scaled)
+                else:
+                    raise
             state["progress"] = 90
             
             y_pred_scaled = model.predict(X_scaled)
-        elif actual_algorithm in ["neural_network", "lstm"]:
+        elif actual_algorithm in ["neural_network", "lstm", "transformer"]:
             is_lstm = (actual_algorithm == "lstm")
+            is_transformer = (actual_algorithm == "transformer")
+            is_sequential = is_lstm or is_transformer
             if is_lstm:
-                state["logs"].append("Entrenando red neuronal recurrente (Keras LSTM)...")
+                state["logs"].append(f"Entrenando red neuronal recurrente (Keras LSTM, {'CUDA GPU' if CUDA_AVAILABLE else 'CPU'})...")
+            elif is_transformer:
+                state["logs"].append(f"Entrenando arquitectura Transformer (Multi-Head Attention, {'CUDA GPU' if CUDA_AVAILABLE else 'CPU'})...")
             else:
-                state["logs"].append("Entrenando red neuronal profunda (Keras Dense)...")
+                state["logs"].append(f"Entrenando red neuronal profunda (Keras Dense, {'CUDA GPU' if CUDA_AVAILABLE else 'CPU'})...")
             
             # Callback para progreso
             class TrainingProgressCallback(Callback):
@@ -205,9 +235,9 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
             model = keras.Sequential()
             
             time_steps = int(db_config.get("lstm_steps", 10))
-            if is_lstm:
+            if is_sequential:
                 if len(X_scaled) <= time_steps:
-                    raise ValueError(f"No hay suficientes datos para el tamaño de ventana LSTM ({time_steps}).")
+                    raise ValueError(f"No hay suficientes datos para el tamaño de ventana temporal ({time_steps}).")
                 
                 # Crear ventanas deslizantes (sliding windows)
                 Xs, ys = [], []
@@ -216,13 +246,29 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
                     ys.append(y_scaled[i + time_steps])
                 X_train = np.array(Xs)
                 y_train = np.array(ys)
-                
-                model.add(layers.LSTM(64, activation='relu', input_shape=(time_steps, X_train.shape[2]), return_sequences=True))
-                model.add(layers.LSTM(32, activation='relu'))
+
+                if is_transformer:
+                    inp_layer = keras.Input(shape=(time_steps, X_train.shape[2]))
+                    x = layers.Dense(64)(inp_layer)
+                    attn_out = layers.MultiHeadAttention(num_heads=4, key_dim=16)(x, x)
+                    x = layers.LayerNormalization(epsilon=1e-6)(x + attn_out)
+                    ffn = layers.Dense(64, activation='relu')(x)
+                    ffn = layers.Dense(64)(ffn)
+                    x = layers.LayerNormalization(epsilon=1e-6)(x + ffn)
+                    x = layers.GlobalAveragePooling1D()(x)
+                    x = layers.Dense(32, activation='relu')(x)
+                    if is_classification:
+                        out_layer = layers.Dense(len(np.unique(y)), activation='softmax')(x)
+                    else:
+                        out_layer = layers.Dense(y_scaled.shape[1] if len(y_scaled.shape) > 1 else 1)(x)
+                    model = keras.Model(inputs=inp_layer, outputs=out_layer)
+                else:
+                    model.add(layers.LSTM(64, activation='relu', input_shape=(time_steps, X_train.shape[2]), return_sequences=True))
+                    model.add(layers.LSTM(32, activation='relu'))
                 
                 # Para validación final
                 y_scaled_metrics = y_train
-                y_metrics = scaler_y.inverse_transform(y_train) if is_classification else scaler_y.inverse_transform(y_train.reshape(-1, 1)).flatten()
+                y_metrics = scaler_y.inverse_transform(y_train) if is_classification else scaler_y.inverse_transform(y_train if y_train.ndim > 1 else y_train.reshape(-1, 1))
             else:
                 model.add(layers.Dense(128, activation='relu', input_shape=(X_scaled.shape[1],)))
                 model.add(layers.Dense(64, activation='relu'))
@@ -233,10 +279,12 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
                 y_metrics = y
             
             if is_classification:
-                model.add(layers.Dense(len(np.unique(y)), activation='softmax'))
+                if not is_transformer:
+                    model.add(layers.Dense(len(np.unique(y)), activation='softmax'))
                 model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
             else:
-                model.add(layers.Dense(y_scaled.shape[1] if len(y_scaled.shape) > 1 else 1))
+                if not is_transformer:
+                    model.add(layers.Dense(y_scaled.shape[1] if len(y_scaled.shape) > 1 else 1))
                 model.compile(optimizer='adam', loss='mae', metrics=['mae', 'mape'])
             
             epochs = epochs_req
@@ -246,7 +294,7 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
             model.fit(X_train, y_train, epochs=epochs, batch_size=64, verbose=0, validation_split=0.2, callbacks=[progress_cb, early_stop])
             state["progress"] = 90
             
-            if is_lstm:
+            if is_sequential:
                 X_test_metrics = np.array(Xs)
             else:
                 X_test_metrics = X_scaled
@@ -259,7 +307,7 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
         if is_classification:
             y_pred = scaler_y.inverse_transform(y_pred_scaled)
             from sklearn.metrics import accuracy_score
-            accuracy = accuracy_score(y_metrics if actual_algorithm in ["neural_network", "lstm"] else y, y_pred) * 100
+            accuracy = accuracy_score(y_metrics if actual_algorithm in ["neural_network", "lstm", "transformer"] else y, y_pred) * 100
             mae_train = 0.0
             mape_train = 0.0
             loss = 0.0
@@ -299,7 +347,7 @@ def run_training(model_name, inputs, output, db_config, algorithm="neural_networ
             }
         }
         
-        if actual_algorithm == "lstm":
+        if actual_algorithm in ["lstm", "transformer"]:
             config_data["lstm_steps"] = int(db_config.get("lstm_steps", 10))
             
         with open(os.path.join(model_dir, "config.json"), "w") as f:
@@ -525,7 +573,7 @@ def api_predict(model_name):
         
         # Construir array de entrada
         X_test = []
-        is_lstm = (algorithm == "lstm")
+        is_lstm = algorithm in ["lstm", "transformer"]
         
         if is_lstm:
             time_steps = config.get("lstm_steps", 10) 
@@ -569,7 +617,7 @@ def api_predict(model_name):
             if is_classification:
                 y_pred_scaled = np.argmax(model.predict(X_test_scaled, verbose=0), axis=-1)
             else:
-                y_pred_scaled = model.predict(X_test_scaled, verbose=0).flatten()
+                y_pred_scaled = model.predict(X_test_scaled, verbose=0)
         
         if os.path.exists(scaler_y_path):
             scaler_y = joblib.load(scaler_y_path)
@@ -644,8 +692,8 @@ def api_prescribe(model_name):
         
         if is_classification:
             return jsonify({"error": "La prescripción solo soporta modelos de regresión, no de clasificación."}), 400
-        if algorithm == "lstm":
-            return jsonify({"error": "La prescripción no soporta modelos LSTM por su naturaleza secuencial temporal."}), 400
+        if algorithm in ["lstm", "transformer"]:
+            return jsonify({"error": "La prescripción no soporta modelos secuenciales (LSTM/Transformer) por su naturaleza temporal."}), 400
             
         inputs_order = config["inputs"]
         
@@ -753,9 +801,154 @@ def api_prescribe(model_name):
         return jsonify({"error": f"Error en prescripción: {str(e)}"}), 500
 
 
+def _load_model_artifacts(model_name, algorithm):
+    model_dir = os.path.join(MODELS_DIR, model_name)
+    scaler = joblib.load(os.path.join(model_dir, "scaler.pkl"))
+    scaler_y_path = os.path.join(model_dir, "scaler_y.pkl")
+    scaler_y = joblib.load(scaler_y_path) if os.path.exists(scaler_y_path) else None
+    if algorithm in ["random_forest", "xgboost"]:
+        model = joblib.load(os.path.join(model_dir, "model.pkl"))
+    else:
+        model = keras.models.load_model(os.path.join(model_dir, "model.keras"), compile=False)
+    return model, scaler, scaler_y
+
+
+def continuous_prediction_loop():
+    """Hilo en segundo plano: genera predicciones continuas y las guarda solo en predicted_data."""
+    import time
+    scan_interval = int(os.getenv("SCAN_INTERVAL", "60"))
+    cache = {}
+    logger.info(f"🔄 Bucle de predicción continua iniciado (cada {scan_interval}s, solo lectura + escritura en predicted_data).")
+
+    while True:
+        try:
+            if os.path.exists(MODELS_DIR):
+                for model_name in os.listdir(MODELS_DIR):
+                    model_dir = os.path.join(MODELS_DIR, model_name)
+                    config_path = os.path.join(model_dir, "config.json")
+                    if not os.path.isdir(model_dir) or not os.path.exists(config_path):
+                        continue
+
+                    try:
+                        with open(config_path, "r") as f:
+                            config = json.load(f)
+
+                        inputs_order = config.get("inputs", [])
+                        output_tag = config.get("output", "")
+                        algorithm = config.get("algorithm", "neural_network")
+                        is_classification = config.get("is_classification", False)
+                        is_seq = algorithm in ["lstm", "transformer"]
+                        time_steps = int(config.get("lstm_steps", 10)) if is_seq else 1
+
+                        if not inputs_order or not output_tag:
+                            continue
+
+                        mtime = os.path.getmtime(config_path)
+                        if model_name not in cache or cache[model_name]["mtime"] != mtime:
+                            model, scaler, scaler_y = _load_model_artifacts(model_name, algorithm)
+                            cache[model_name] = {
+                                "mtime": mtime,
+                                "model": model,
+                                "scaler": scaler,
+                                "scaler_y": scaler_y,
+                            }
+
+                        arts = cache[model_name]
+                        db_conn = pymysql.connect(
+                            host=os.getenv("DB_HOST", "mariadb"),
+                            port=int(os.getenv("DB_PORT", 3306)),
+                            user=os.getenv("DB_USER", "ceamsa_user"),
+                            password=os.getenv("DB_PASSWORD", "admin"),
+                            database=os.getenv("DB_NAME", "platgdia_ceamsa"),
+                            cursorclass=pymysql.cursors.DictCursor,
+                        )
+                        try:
+                            with db_conn.cursor() as cursor:
+                                placeholders = ",".join(["%s"] * len(inputs_order))
+                                cursor.execute(
+                                    f"""
+                                    SELECT timestamp, node_id, value
+                                    FROM opcua_data
+                                    WHERE node_id IN ({placeholders})
+                                      AND timestamp >= NOW() - INTERVAL 180 MINUTE
+                                    ORDER BY timestamp ASC
+                                    """,
+                                    inputs_order,
+                                )
+                                rows = cursor.fetchall()
+
+                            if not rows:
+                                continue
+
+                            df = pd.DataFrame(rows)
+                            df["timestamp"] = pd.to_datetime(df["timestamp"])
+                            df["value"] = pd.to_numeric(df["value"], errors="coerce")
+                            df = df.dropna(subset=["value"])
+
+                            df_pivot = df.pivot_table(index="timestamp", columns="node_id", values="value", aggfunc="mean")
+                            df_pivot = df_pivot.resample("1Min").mean().ffill().bfill()
+
+                            missing_cols = [c for c in inputs_order if c not in df_pivot.columns]
+                            if missing_cols:
+                                logger.warning(f"[{model_name}] Faltan tags en opcua_data para predecir: {missing_cols}")
+                                continue
+
+                            df_pivot = df_pivot[inputs_order].dropna()
+                            if len(df_pivot) < time_steps:
+                                continue
+
+                            if is_seq:
+                                X_seq = df_pivot.tail(time_steps).values
+                                X_scaled = arts["scaler"].transform(X_seq)
+                                X_input = np.expand_dims(X_scaled, axis=0)
+                            else:
+                                X_last = df_pivot.tail(1).values
+                                X_input = arts["scaler"].transform(X_last)
+
+                            if algorithm in ["random_forest", "xgboost"]:
+                                y_pred_scaled = arts["model"].predict(X_input)
+                            else:
+                                y_pred_scaled = arts["model"].predict(X_input, verbose=0)
+                                if is_classification:
+                                    y_pred_scaled = np.argmax(y_pred_scaled, axis=-1)
+
+                            if arts["scaler_y"] is not None:
+                                if is_classification and algorithm in ["random_forest", "xgboost"]:
+                                    y_pred = arts["scaler_y"].inverse_transform([y_pred_scaled[0]])
+                                else:
+                                    y_pred = arts["scaler_y"].inverse_transform(y_pred_scaled)
+                            else:
+                                y_pred = y_pred_scaled
+
+                            pred_val = float(y_pred[0]) if is_classification else float(y_pred[0][0])
+
+                            with db_conn.cursor() as cursor:
+                                cursor.execute(
+                                    """
+                                    INSERT INTO predicted_data (timestamp, node_id, value, status_code, quality)
+                                    VALUES (NOW(6), %s, %s, 0, 'GOOD')
+                                    """,
+                                    (output_tag, pred_val),
+                                )
+                            db_conn.commit()
+                            logger.info(f"📈 Predicción guardada [{model_name}] {output_tag} = {pred_val:.4f}")
+                        finally:
+                            db_conn.close()
+
+                    except Exception as me:
+                        logger.error(f"Error prediciendo [{model_name}]: {me}")
+        except Exception as e:
+            logger.error(f"Error en bucle de predicción continua: {e}")
+
+        time.sleep(scan_interval)
+
+
 if __name__ == "__main__":
     # Arrancar el servidor HTTP del patrón DTBlock (Puerto 9600)
     dtblock.start_block_server()
-    
+
+    # Arrancar el bucle de predicción continua (solo escritura en predicted_data)
+    threading.Thread(target=continuous_prediction_loop, daemon=True).start()
+
     # Arrancar la interfaz del Simulador (Puerto 5000)
     app.run(host="0.0.0.0", port=5000)
