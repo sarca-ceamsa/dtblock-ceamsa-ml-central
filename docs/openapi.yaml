@@ -1,0 +1,92 @@
+openapi: 3.0.3
+info:
+  title: dtblock-ceamsa-ml-central REST API
+  version: 1.0.0
+  description: >
+    API REST del núcleo central de Machine Learning de PLATGDIA CEAMSA para
+    gestión de modelos, inferencia predictiva y optimización prescriptiva.
+
+servers:
+  - url: http://localhost:5000
+    description: API REST y servidor web ML Central
+  - url: http://localhost:9600
+    description: Servidor HTTP interno DTBlock
+
+paths:
+  /api/models:
+    get:
+      summary: Listar modelos entrenados y su configuración
+      responses:
+        "200":
+          description: Lista de modelos disponibles.
+
+  /api/models/{name}:
+    delete:
+      summary: Eliminar un modelo guardado
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Modelo eliminado.
+
+  /api/predict/{name}:
+    post:
+      summary: Ejecutar inferencia con un modelo entrenado
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: number
+      responses:
+        "200":
+          description: Resultado de la predicción.
+
+  /api/prescribe/{name}:
+    post:
+      summary: Optimización inversa (prescripción de setpoints)
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Setpoints recomendados.
+
+  /api/latest_tag:
+    post:
+      summary: Obtener último valor registrado para un tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tag]
+              properties:
+                tag:
+                  type: string
+      responses:
+        "200":
+          description: Último valor del tag.

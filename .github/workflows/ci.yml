@@ -1,0 +1,60 @@
+name: DTBlock CI Validation
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required DTBlock files
+        run: |
+          for f in README.md manifest.json Dockerfile .env.example CHANGELOG.md docs/openapi.yaml; do
+            test -f "$f" || { echo "Missing required file: $f"; exit 1; }
+          done
+
+      - name: Ensure no .env file is committed
+        run: |
+          if [ -f .env ]; then
+            echo "Error: .env file must not be committed to Git"
+            exit 1
+          fi
+
+      - name: Ensure no :latest tag in Dockerfile or manifest.json
+        run: |
+          if grep -E "FROM .*:latest\b" Dockerfile; then
+            echo "Error: :latest tag is not allowed in Dockerfile"
+            exit 1
+          fi
+          if grep -E '":.*:latest"' manifest.json; then
+            echo "Error: :latest tag is not allowed in manifest.json"
+            exit 1
+          fi
+
+      - name: Ensure non-root USER in Dockerfile
+        run: |
+          grep -E "^USER\s+[^r]" Dockerfile || { echo "Error: Dockerfile must define a non-root USER"; exit 1; }
+
+      - name: Validate JSON and YAML files
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c '
+          import glob, json, yaml
+          for p in glob.glob("**/*.json", recursive=True):
+              with open(p, encoding="utf-8") as f:
+                  json.load(f)
+              print("OK JSON:", p)
+          for p in glob.glob("**/*.y*ml", recursive=True):
+              with open(p, encoding="utf-8") as f:
+                  yaml.safe_load(f)
+              print("OK YAML:", p)
+          '
+
+      - name: Check Python syntax
+        run: python3 -m py_compile dtblock.py src/ml/app.py

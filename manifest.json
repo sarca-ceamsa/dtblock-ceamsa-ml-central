@@ -1,70 +1,80 @@
 {
-  "blockId":     "platgdia-ceamsa/mcp-simulator:1.0.0",
-  "name":        "ML What-If Simulator",
-  "description": "Simulador interactivo basado en Random Forest para predecir variables a partir de valores de entrada manuales.",
-  "category":    "ML",
-  "tags":        ["ml", "simulator", "what-if", "prediction"],
-  "image":       "sarcaceamsa/platgdia-ceamsa-mcp_simulator:latest",
-  "language":    "python",
+  "blockId": "platgdia-ceamsa/ml-central:1.0.0",
+  "name": "PlatGDIA CEAMSA ML Central",
+  "description": "Núcleo central de Machine Learning para el sistema PLATGDIA CEAMSA. Gestiona el catálogo de modelos predictivos y prescriptivos (Random Forest, XGBoost, Transformer, Redes Neuronales), ejecuta el entrenamiento y sirve la API de inferencia.",
+  "category": "ML",
+  "tags": ["ml", "central", "training", "prediction", "prescription", "ceamsa"],
+  "image": "platgdia-ceamsa/ml-central:1.0.0",
+  "language": "python",
   "inputs": [
     {
-      "name":        "tags_mapeados",
-      "type":        "http",
-      "description": "Variables del modelo mapeadas desde el ML Configurator para entrenar el simulador"
+      "name": "tags_mapeados",
+      "type": "http",
+      "description": "Variables del modelo mapeadas desde el ML Configurator"
+    },
+    {
+      "name": "historical_data",
+      "type": "http",
+      "description": "Datos históricos desde Collector API / Storage API"
     }
   ],
   "outputs": [
     {
-      "name":        "SIMULATOR_PREDICTION",
-      "type":        "http",
-      "description": "Resultado de la predicción simulada (mostrada vía web, no devuelta por API continua)"
+      "name": "ml_inference_api",
+      "type": "http",
+      "description": "API REST de inferencia, prescripción y gestión de modelos en puerto 5000"
     }
   ],
   "ports": [
     {
-      "container":   9600,
-      "description": "Servidor HTTP interno DTBlock (required_tags, output_tags, manifest)"
+      "container": 5000,
+      "description": "API REST e interfaz web de ML Central (Flask)"
     },
     {
-      "container":   5000,
-      "description": "Interfaz Web del Simulador (Flask/FastAPI)"
+      "container": 9600,
+      "description": "Servidor HTTP interno DTBlock (required_tags, output_tags, manifest)"
     }
   ],
   "env": [
     {
-      "name":        "API_URL",
-      "required":    true,
-      "default":     "http://api:8000",
+      "name": "API_URL",
+      "required": true,
+      "default": "http://api:8000",
       "description": "URL de la API principal de PLATGDIA"
     },
     {
-      "name":        "ML_MAPPING_URL",
-      "required":    true,
-      "default":     "http://ml_configurator:9500/ml_mapping.json",
+      "name": "ML_MAPPING_URL",
+      "required": true,
+      "default": "http://ml_configurator:9500/ml_mapping.json",
       "description": "URL del mapeo de variables desde el ML Configurator"
     },
     {
-      "name":        "DB_HOST",
-      "required":    true,
-      "default":     "mariadb",
+      "name": "COLLECTOR_URL",
+      "required": false,
+      "default": "http://collector_api:7700",
+      "description": "URL del Collector API para descarga de histórico"
+    },
+    {
+      "name": "DB_HOST",
+      "required": true,
+      "default": "mariadb",
       "description": "Host de la base de datos MariaDB"
     },
     {
-      "name":        "DB_USER",
-      "required":    true,
-      "default":     "ceamsa_user",
+      "name": "DB_USER",
+      "required": true,
+      "default": "ceamsa_user",
       "description": "Usuario de la base de datos"
     },
     {
-      "name":        "DB_PASSWORD",
-      "required":    true,
-      "default":     "admin",
+      "name": "DB_PASSWORD",
+      "required": true,
       "description": "Contraseña de la base de datos"
     },
     {
-      "name":        "DB_NAME",
-      "required":    true,
-      "default":     "platgdia_ceamsa",
+      "name": "DB_NAME",
+      "required": true,
+      "default": "platgdia_ceamsa",
       "description": "Nombre de la base de datos"
     }
   ]
