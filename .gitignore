@@ -29,3 +29,8 @@ lint.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Variables de entorno
+.env
+.env.*
+!.env.example

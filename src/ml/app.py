@@ -398,7 +398,7 @@ def index():
                 host=os.getenv("DB_HOST", "mariadb"),
                 port=int(os.getenv("DB_PORT", 3306)),
                 user=os.getenv("DB_USER", "ceamsa_user"),
-                password=os.getenv("DB_PASSWORD", "admin"),
+                password=os.getenv("DB_PASSWORD", ""),
                 database=os.getenv("DB_NAME", "platgdia_ceamsa"),
                 cursorclass=pymysql.cursors.DictCursor
             )
@@ -419,7 +419,7 @@ def index():
                            db_host=os.getenv("DB_HOST", "mariadb"),
                            db_port=int(os.getenv("DB_PORT", 3306)),
                            db_user=os.getenv("DB_USER", "ceamsa_user"),
-                           db_password=os.getenv("DB_PASSWORD", "admin"),
+                           db_password=os.getenv("DB_PASSWORD", ""),
                            db_name=os.getenv("DB_NAME", "platgdia_ceamsa"),
                            mapped_inputs=",".join(mapped_inputs),
                            mapped_target=mapped_target,
@@ -524,7 +524,7 @@ def api_latest_tag():
             host=os.getenv("DB_HOST", "mariadb"),
             port=int(os.getenv("DB_PORT", 3306)),
             user=os.getenv("DB_USER", "ceamsa_user"),
-            password=os.getenv("DB_PASSWORD", "admin"),
+            password=os.getenv("DB_PASSWORD", ""),
             database=os.getenv("DB_NAME", "platgdia_ceamsa"),
             cursorclass=pymysql.cursors.DictCursor
         )
@@ -858,7 +858,7 @@ def continuous_prediction_loop():
                             host=os.getenv("DB_HOST", "mariadb"),
                             port=int(os.getenv("DB_PORT", 3306)),
                             user=os.getenv("DB_USER", "ceamsa_user"),
-                            password=os.getenv("DB_PASSWORD", "admin"),
+                            password=os.getenv("DB_PASSWORD", ""),
                             database=os.getenv("DB_NAME", "platgdia_ceamsa"),
                             cursorclass=pymysql.cursors.DictCursor,
                         )
