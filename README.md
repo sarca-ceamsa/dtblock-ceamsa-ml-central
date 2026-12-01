@@ -40,7 +40,7 @@ docker run -p 5000:5000 --env-file .env platgdia-ceamsa-mcp_ml_central
 | `ML_MAPPING_URL` | Sí | URL de mapeo desde el ML Configurator | `http://ml_configurator:9500/ml_mapping.json` |
 | `DB_HOST` | Sí | Host de MariaDB | `mariadb` |
 | `DB_USER` | Sí | Usuario de MariaDB | `ceamsa_user` |
-| `DB_PASSWORD` | Sí | Contraseña de MariaDB | `admin` |
+| `DB_PASSWORD` | Sí | Contraseña de MariaDB | — |
 | `DB_NAME` | Sí | Base de datos | `platgdia_ceamsa` |
 
 ---
