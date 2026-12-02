@@ -2,13 +2,17 @@ FROM tensorflow/tensorflow:2.15.0-gpu
 
 WORKDIR /app
 
-# Instalar dependencias del sistema necesarias
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+# Instalar dependencias del sistema necesarias y parches de seguridad (sin alterar python3 del entorno TF)
+RUN apt-mark hold 'python3*' && \
+    apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends build-essential && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --ignore-installed blinker && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --ignore-installed blinker && \
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir --upgrade pip setuptools certifi Werkzeug PyMySQL pyasn1
 
 # Copiar archivos base del patrón DTBlock
 COPY manifest.json required_tags.json output_tags.json params.json dtblock.py ./
