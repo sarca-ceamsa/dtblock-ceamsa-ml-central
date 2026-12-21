@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de este DTBlock se documentan en este fichero siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-12-21
+
+### Añadido
+- Instrucción `HEALTHCHECK` en `Dockerfile`. 
+- Fichero `LICENSE` (Propietaria CEAMSA).
+- Ficha oficial `dtblock.json` (estándar v1.1) validada con `.platgdia/validar_ficha.py`.
+- Workflow `.github/workflows/dtblock.yml` para validación automática y publicación sin `latest`.
+
 ## [1.0.0] - 2026-12-01
 
 ### Añadido

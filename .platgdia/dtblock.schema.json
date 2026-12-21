@@ -1,0 +1,386 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitlab.bosonit.com/elliot/idi-elliot/platgdia/libreria-dtblocks/schema/dtblock.schema.json",
+  "title": "Ficha de DTBlock PlatGDIA",
+  "description": "Ficha de presentación de un DTBlock (E2.4.1, apartado 2.3) en formato máquina. Versión 1.1 del estándar de la librería T4.2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "nombre",
+    "version",
+    "socio",
+    "estado",
+    "descripcion",
+    "categoria",
+    "etiquetas"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Versión del estándar de ficha. 1.1 añade el campo opcional 'validacion'; las fichas 1.0 siguen siendo válidas.",
+      "enum": [
+        "1.0",
+        "1.1"
+      ]
+    },
+    "id": {
+      "description": "Identificador único en la librería: <socio>.<nombre-en-kebab-case>.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+\\.[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "nombre": {
+      "description": "2.3.1 Nombre descriptivo del DTBlock en el catálogo. No tiene por qué coincidir con el nombre de la imagen.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120
+    },
+    "version": {
+      "description": "Versión del DTBlock (SemVer). Debe coincidir con la etiqueta de la imagen en 'repositorio'.",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "socio": {
+      "description": "Socio responsable del DTBlock.",
+      "enum": [
+        "CEAMSA",
+        "ELLIOT",
+        "GRADIANT",
+        "IDEKO",
+        "IDONIAL",
+        "MTP",
+        "PLEXUS",
+        "SORALUCE",
+        "UCLM",
+        "EXTERNO"
+      ]
+    },
+    "estado": {
+      "description": "especificado: solo ficha (E2.4.1). en_desarrollo: imagen en construcción. publicado: imagen disponible y validada.",
+      "enum": [
+        "especificado",
+        "en_desarrollo",
+        "publicado"
+      ]
+    },
+    "descripcion": {
+      "description": "2.3.2 Resumen del propósito del componente.",
+      "type": "string",
+      "minLength": 20
+    },
+    "categoria": {
+      "description": "2.3.3 Clasificación funcional. Las cinco primeras son las definidas en T2.1; Simulación y Procesamiento son extensiones propuestas en T4.2.",
+      "enum": [
+        "Fuentes de datos",
+        "Conectores",
+        "Bases de datos",
+        "IA",
+        "Visualización",
+        "Simulación",
+        "Procesamiento"
+      ]
+    },
+    "etiquetas": {
+      "description": "2.3.4 Palabras clave para búsqueda y filtrado.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "repositorio": {
+      "description": "2.3.5 Referencia completa a la imagen, con etiqueta de versión fija (nunca 'latest') o digest: [registro/]namespace/imagen:X.Y.Z[@sha256:...].",
+      "type": "string",
+      "pattern": "^([a-z0-9.-]+(:[0-9]+)?/)?[a-z0-9._-]+(/[a-z0-9._-]+)*(:(?!latest$)[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$"
+    },
+    "configuracion": {
+      "description": "2.3.6 Variables de entorno que expone la imagen.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variable"
+      }
+    },
+    "interfaces": {
+      "description": "2.3.7 Interfaces de comunicación por red o con recursos hardware.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interfaz"
+      }
+    },
+    "dependencias": {
+      "description": "2.3.8 DTBlocks (por su id) o servicios externos que deben estar operativos antes de arrancar.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "documentacion": {
+      "description": "2.3.9 URL o ruta relativa al README/wiki con la documentación completa y ejemplos de uso.",
+      "type": "string",
+      "minLength": 1
+    },
+    "gemelos": {
+      "description": "Gemelos digitales del proyecto en los que se usa el DTBlock (GD1…GD9).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^GD[0-9]+$"
+      },
+      "uniqueItems": true
+    },
+    "licencia": {
+      "description": "Licencia de uso de la imagen (identificador SPDX o 'Propietaria').",
+      "type": "string"
+    },
+    "contacto": {
+      "description": "Email o equipo de contacto del socio para este DTBlock.",
+      "type": "string"
+    },
+    "origen": {
+      "description": "Referencia a la especificación de origen, p. ej. 'E2.4.1 §3.2.1'.",
+      "type": "string"
+    },
+    "validacion": {
+      "description": "Revisión técnica del líder de T4.2 que aprueba el paso a 'publicado'. La rellena ELLIOT, no el socio.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fecha",
+        "version",
+        "trivy",
+        "revisado_por"
+      ],
+      "properties": {
+        "fecha": {
+          "description": "Fecha de la revisión (AAAA-MM-DD).",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "version": {
+          "description": "Versión del DTBlock revisada. Debe coincidir con 'version'.",
+          "type": "string"
+        },
+        "trivy": {
+          "description": "Resultado de Trivy con el criterio de la fase 6 (HIGH/CRITICAL con parche disponible).",
+          "enum": [
+            "sin_hallazgos",
+            "con_hallazgos"
+          ]
+        },
+        "revisado_por": {
+          "description": "Persona o equipo que hizo la revisión.",
+          "type": "string",
+          "minLength": 2
+        },
+        "evidencia": {
+          "description": "Enlace o ruta al informe de Trivy y a la revisión (SharePoint, incidencia…).",
+          "type": "string"
+        },
+        "notas": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "en_desarrollo",
+              "publicado"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "configuracion",
+          "interfaces",
+          "dependencias",
+          "documentacion"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "estado": {
+            "const": "publicado"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "repositorio",
+          "licencia"
+        ],
+        "properties": {
+          "repositorio": {
+            "pattern": ":(?!latest$)[A-Za-z0-9._-]+(@sha256:[a-f0-9]{64})?$|@sha256:[a-f0-9]{64}$"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nombre",
+        "tipo",
+        "descripcion"
+      ],
+      "properties": {
+        "nombre": {
+          "description": "Nombre exacto de la variable de entorno.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "tipo": {
+          "description": "Tipo al que se convierte el valor (texto en la variable de entorno).",
+          "enum": [
+            "String",
+            "Int",
+            "Float",
+            "Bool",
+            "Dict",
+            "List"
+          ]
+        },
+        "valor_por_defecto": {
+          "description": "Valor por defecto como texto, o null si el usuario debe indicarlo.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "obligatoria": {
+          "type": "boolean",
+          "default": false
+        },
+        "secreto": {
+          "description": "Contraseñas, tokens o claves: la plataforma no debe mostrarlas ni darles valor por defecto.",
+          "type": "boolean",
+          "default": false
+        },
+        "valores_permitidos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "descripcion": {
+          "type": "string",
+          "minLength": 3
+        }
+      }
+    },
+    "interfaz": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "tipo",
+        "medio",
+        "protocolo",
+        "payload"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^I[0-9]+$"
+        },
+        "tipo": {
+          "enum": [
+            "Entrada",
+            "Salida",
+            "Entrada/Salida"
+          ]
+        },
+        "medio": {
+          "description": "red: comunicación entre contenedores o con servicios externos (2.3.7.1). recurso: acceso a hardware o ficheros (2.3.7.2).",
+          "enum": [
+            "red",
+            "recurso"
+          ]
+        },
+        "protocolo": {
+          "type": "string",
+          "minLength": 2
+        },
+        "puerto": {
+          "description": "Puerto numérico o nombre de la variable de configuración que lo define.",
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "canal": {
+          "description": "Topic MQTT, endpoint HTTP, tópico ROS2, etc.",
+          "type": "string"
+        },
+        "recurso": {
+          "description": "Ruta absoluta del recurso hardware o fichero (solo medio=recurso).",
+          "type": "string"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "descripcion"
+          ],
+          "properties": {
+            "descripcion": {
+              "type": "string",
+              "minLength": 3
+            },
+            "ejemplo": {},
+            "esquema": {
+              "description": "JSON Schema del mensaje, si existe.",
+              "type": "object"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "medio": {
+                "const": "red"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "puerto",
+              "canal"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "medio": {
+                "const": "recurso"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "recurso"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
