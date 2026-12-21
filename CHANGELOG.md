@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes de este DTBlock se documentan en este fichero siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.2] - 2026-12-21
+
+### Cambiado
+- Eliminada dependencia no utilizada `transformers` de `requirements.txt` (reduce 3 CVEs `HIGH`).
+- Actualizadas dependencias `wheel` y `urllib3` en `Dockerfile` (reduce 7 CVEs `HIGH`).
+
 ## [1.0.1] - 2026-12-21
 
 ### Añadido
