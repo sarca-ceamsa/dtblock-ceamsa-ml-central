@@ -1,0 +1,119 @@
+{
+    "schema_version":  "1.1",
+    "id":  "ceamsa.ml-central",
+    "nombre":  "CEAMSA MCP ML Central",
+    "version":  "1.0.1",
+    "socio":  "CEAMSA",
+    "estado":  "en_desarrollo",
+    "descripcion":  "Motor central de Machine Learning con soporte GPU NVIDIA/CUDA para entrenar modelos predictivos (Transformer, LSTM, Random Forest) y generar predicciones continuas en MariaDB.",
+    "categoria":  "IA",
+    "etiquetas":  [
+                      "ml",
+                      "transformer",
+                      "cuda",
+                      "prediccion",
+                      "ceamsa"
+                  ],
+    "repositorio":  "docker.io/sarcaceamsa/platgdia-ceamsa-mcp_ml_central:1.0.1",
+    "configuracion":  [
+                          {
+                              "nombre":  "API_URL",
+                              "tipo":  "String",
+                              "valor_por_defecto":  "http://api:8000",
+                              "obligatoria":  false,
+                              "descripcion":  "URL interna del servicio API REST."
+                          },
+                          {
+                              "nombre":  "ML_MAPPING_URL",
+                              "tipo":  "String",
+                              "valor_por_defecto":  "http://tag_configurator:9000/Tags.json",
+                              "obligatoria":  false,
+                              "descripcion":  "URL del mapeo de tags."
+                          },
+                          {
+                              "nombre":  "COLLECTOR_URL",
+                              "tipo":  "String",
+                              "valor_por_defecto":  "http://collector_api:7700",
+                              "obligatoria":  false,
+                              "descripcion":  "URL interna del servicio colector."
+                          },
+                          {
+                              "nombre":  "DB_HOST",
+                              "tipo":  "String",
+                              "valor_por_defecto":  "mariadb",
+                              "obligatoria":  false,
+                              "descripcion":  "Host de MariaDB."
+                          },
+                          {
+                              "nombre":  "DB_PORT",
+                              "tipo":  "Int",
+                              "valor_por_defecto":  "3306",
+                              "obligatoria":  false,
+                              "descripcion":  "Puerto de MariaDB."
+                          },
+                          {
+                              "nombre":  "DB_USER",
+                              "tipo":  "String",
+                              "valor_por_defecto":  "ceamsa_user",
+                              "obligatoria":  false,
+                              "descripcion":  "Usuario de MariaDB."
+                          },
+                          {
+                              "nombre":  "DB_PASSWORD",
+                              "tipo":  "String",
+                              "valor_por_defecto":  null,
+                              "obligatoria":  true,
+                              "secreto":  true,
+                              "descripcion":  "Contraseña de acceso a MariaDB."
+                          },
+                          {
+                              "nombre":  "DB_NAME",
+                              "tipo":  "String",
+                              "valor_por_defecto":  "platgdia_ceamsa",
+                              "obligatoria":  false,
+                              "descripcion":  "Nombre de la base de datos."
+                          }
+                      ],
+    "interfaces":  [
+                       {
+                           "id":  "I1",
+                           "tipo":  "Salida",
+                           "medio":  "red",
+                           "protocolo":  "HTTP REST",
+                           "puerto":  5000,
+                           "canal":  "GET /api/models",
+                           "payload":  {
+                                           "descripcion":  "Listado y estado de modelos ML entrenados disponibles para inferencia.",
+                                           "ejemplo":  [
+                                                           {
+                                                               "name":  "Digital Twin Temperatura ML",
+                                                               "algorithm":  "transformer",
+                                                               "status":  "trained"
+                                                           }
+                                                       ]
+                                       }
+                       },
+                       {
+                           "id":  "I2",
+                           "tipo":  "Entrada",
+                           "medio":  "red",
+                           "protocolo":  "HTTP REST",
+                           "puerto":  9600,
+                           "canal":  "POST /predict",
+                           "payload":  {
+                                           "descripcion":  "Ejecución de inferencia bajo el patrón dtblock.run(predict).",
+                                           "ejemplo":  {
+                                                           "3_TT075_Temperatura_Agua_Dispersión_Cáscara_ºC":  74.985
+                                                       }
+                                       }
+                       }
+                   ],
+    "dependencias":  [
+                         "ceamsa.mariadb",
+                         "ceamsa.api",
+                         "ceamsa.tag-configurator"
+                     ],
+    "documentacion":  "README.md",
+    "licencia":  "Propietaria",
+    "contacto":  "acomesana@ceamsa.com"
+}

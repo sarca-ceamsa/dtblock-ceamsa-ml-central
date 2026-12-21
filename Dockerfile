@@ -35,4 +35,6 @@ ENV PYTHONPATH=/app
 
 EXPOSE 5000 9600
 
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/models')" || exit 1
+
 CMD ["python", "src/ml/app.py"]
