@@ -1,4 +1,4 @@
-FROM tensorflow/tensorflow:2.15.0-gpu
+FROM tensorflow/tensorflow:2.21.0-gpu
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ RUN apt-mark hold 'python3*' && \
 COPY requirements.txt .
 RUN pip install --no-cache-dir --ignore-installed blinker && \
     pip install --no-cache-dir -r requirements.txt && \
-    pip install --no-cache-dir --upgrade pip setuptools wheel certifi Werkzeug PyMySQL pyasn1 urllib3
+    pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" "keras>=3.15.0" wheel certifi Werkzeug PyMySQL pyasn1 urllib3
 
 # Copiar archivos base del patrón DTBlock
 COPY manifest.json required_tags.json output_tags.json params.json dtblock.py ./

@@ -2,7 +2,7 @@
     "schema_version":  "1.1",
     "id":  "ceamsa.ml-central",
     "nombre":  "CEAMSA MCP ML Central",
-    "version":  "1.0.2",
+    "version":  "1.0.3",
     "socio":  "CEAMSA",
     "estado":  "en_desarrollo",
     "descripcion":  "Motor central de Machine Learning con soporte GPU NVIDIA/CUDA para entrenar modelos predictivos (Transformer, LSTM, Random Forest) y generar predicciones continuas en MariaDB.",
@@ -14,7 +14,7 @@
                       "prediccion",
                       "ceamsa"
                   ],
-    "repositorio":  "docker.io/sarcaceamsa/platgdia-ceamsa-mcp_ml_central:1.0.2",
+    "repositorio":  "docker.io/sarcaceamsa/platgdia-ceamsa-mcp_ml_central:1.0.3",
     "configuracion":  [
                           {
                               "nombre":  "API_URL",
