@@ -8,6 +8,12 @@ Todos los cambios relevantes de este DTBlock se documentan en este fichero sigui
 - Eliminada dependencia no utilizada `transformers` de `requirements.txt` (reduce 3 CVEs `HIGH`).
 - Actualizadas dependencias `wheel` y `urllib3` en `Dockerfile` (reduce 7 CVEs `HIGH`).
 
+## [1.0.2] - 2026-12-22
+
+### Cambiado
+- Actualizada dependencia `transformers>=5.10.0` en `requirements.txt` (resuelve 3 CVEs `HIGH`).
+- Actualizadas dependencias `wheel` y `urllib3` en `Dockerfile` (resuelve 7 CVEs `HIGH`).
+
 ## [1.0.1] - 2026-12-21
 
 ### Añadido
