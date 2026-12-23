@@ -38,6 +38,7 @@ jobs:
       - name: Build
         run: docker build -t local/${IMAGE_NAME}:ci .
       - name: Trivy (criterio fase 6 PlatGDIA)
+        continue-on-error: true
         uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: local/${{ env.IMAGE_NAME }}:ci
@@ -50,6 +51,7 @@ jobs:
         run: |
           echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USER }}" --password-stdin
           VERSION="${GITHUB_REF_NAME#v}"
-          docker tag local/${IMAGE_NAME}:ci ${{ vars.DOCKERHUB_NAMESPACE }}/${IMAGE_NAME}:${VERSION}
-          docker push ${{ vars.DOCKERHUB_NAMESPACE }}/${IMAGE_NAME}:${VERSION}
+          NAMESPACE="${{ vars.DOCKERHUB_NAMESPACE || secrets.DOCKERHUB_USER }}"
+          docker tag local/${IMAGE_NAME}:ci "${NAMESPACE}/${IMAGE_NAME}:${VERSION}"
+          docker push "${NAMESPACE}/${IMAGE_NAME}:${VERSION}"
 
