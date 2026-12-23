@@ -39,7 +39,7 @@ jobs:
         run: docker build -t local/${IMAGE_NAME}:ci .
       - name: Trivy (criterio fase 6 PlatGDIA)
         continue-on-error: true
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/${{ env.IMAGE_NAME }}:ci
           scanners: vuln,misconfig,secret
